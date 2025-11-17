@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hospital-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hospital
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    # ❗ Removed host port 3306 to avoid conflict
+    # ports:
+    #   - "3306:3306"
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: .
+    container_name: hospital-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8081
+      
+      # 👇 Use container-to-container connection
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_NAME: hospital
+
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+volumes:
+  mysql_data: {}
